@@ -45,7 +45,7 @@ input[type=range]{accent-color:var(--y);width:130px}
 </div>
 <script>
 const $=s=>document.querySelector(s),t=$('#t'),P=[...document.querySelectorAll('.tx p')],TARGET=90;
-let play=false,pos=0,last=0,mult=1,TK=[],LEAD=0;
+let play=false,pos=0,last=0,mult=1,EL=[],TK=[],LEAD=0;
 function build(){
   P.forEach(p=>{
     const out=document.createDocumentFragment();
@@ -57,10 +57,10 @@ function build(){
       else{if(n.classList&&n.classList.contains('cue'))n.classList.add('tk');out.appendChild(n)}
     });
     p.replaceChildren(out)});
-  TK=[...document.querySelectorAll('.tk')];
+  EL=[...document.querySelectorAll('.tk')];
 }
 function lay(){
-  const arr=TK.map(e=>({e,top:e.offsetTop}));
+  const arr=EL.map(e=>({e,top:e.offsetTop}));
   let gt=-99;arr.forEach(o=>{if(Math.abs(o.top-gt)>6)gt=o.top;o.lt=gt});
   TK=arr;LEAD=parseFloat(getComputedStyle(t.querySelector('.tx')).fontSize)*.5;
 }
@@ -70,12 +70,12 @@ function ui(){
   const m=max()||1,rem=(m-t.scrollTop)/(base()*mult);
   $('#tm').textContent=fmt(rem);$('#pg').style.width=Math.min(100,t.scrollTop/m*100)+'%';
   const ref=t.scrollTop+innerHeight*.38+LEAD;
-  TK.forEach(o=>o.e.classList.toggle('on',o.lt<=ref));
+  for(const o of TK)o.e.classList.toggle('on',o.lt<=ref);
 }
 function tick(n){
   if(play){const dt=Math.min(.1,(n-last)/1000);pos+=base()*mult*dt;t.scrollTop=pos;
     if(pos>=max()){play=false;$('#go').textContent='▶ Iniciar'}}
-  last=n;ui();requestAnimationFrame(tick)
+  last=n;try{ui()}catch(e){}requestAnimationFrame(tick)
 }
 function toggle(){play=!play;pos=t.scrollTop;$('#go').textContent=play?'❚❚ Pausa':'▶ Iniciar'}
 $('#go').onclick=toggle;

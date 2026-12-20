@@ -12,8 +12,9 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font
 #t::-webkit-scrollbar{display:none}
 #t.mir .tx{transform:scaleX(-1)}
 .tx{max-width:1100px;margin:0 auto;font-size:var(--fs,48px);line-height:1.45;font-weight:700}
-.tx p{margin:0 0 .9em;opacity:.45;transition:opacity .3s}
-.tx p.on{opacity:1}
+.tx p{margin:0 0 .9em}
+.tk{opacity:.4;transition:opacity .18s}
+.tk.on{opacity:1}
 .cue{display:inline-block;font-size:.4em;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--bg);background:var(--y);border-radius:3px;padding:.2em .7em;margin-bottom:.8em}
 .line{position:fixed;left:0;right:0;top:38vh;height:2px;background:var(--y);opacity:.5;pointer-events:none}
 .line:before{content:"▶";position:absolute;left:1vw;top:-.7em;color:var(--y);font-size:20px}
@@ -44,15 +45,32 @@ input[type=range]{accent-color:var(--y);width:130px}
 </div>
 <script>
 const $=s=>document.querySelector(s),t=$('#t'),P=[...document.querySelectorAll('.tx p')],TARGET=90;
-let play=false,pos=0,last=0,mult=1;
+let play=false,pos=0,last=0,mult=1,TK=[],LEAD=0;
+function build(){
+  P.forEach(p=>{
+    const out=document.createDocumentFragment();
+    [...p.childNodes].forEach(n=>{
+      if(n.nodeType==3){n.textContent.split(/(\s+)/).forEach(w=>{
+        if(!w)return;
+        if(/^\s+$/.test(w)){out.appendChild(document.createTextNode(' '));return}
+        const e=document.createElement('span');e.className='tk';e.textContent=w;out.appendChild(e)})}
+      else{if(n.classList&&n.classList.contains('cue'))n.classList.add('tk');out.appendChild(n)}
+    });
+    p.replaceChildren(out)});
+  TK=[...document.querySelectorAll('.tk')];
+}
+function lay(){
+  const arr=TK.map(e=>({e,top:e.offsetTop}));
+  let gt=-99;arr.forEach(o=>{if(Math.abs(o.top-gt)>6)gt=o.top;o.lt=gt});
+  TK=arr;LEAD=parseFloat(getComputedStyle(t.querySelector('.tx')).fontSize)*.5;
+}
 const max=()=>t.scrollHeight-t.clientHeight,base=()=>max()/TARGET;
 function fmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function ui(){
   const m=max()||1,rem=(m-t.scrollTop)/(base()*mult);
   $('#tm').textContent=fmt(rem);$('#pg').style.width=Math.min(100,t.scrollTop/m*100)+'%';
-  const ref=t.scrollTop+innerHeight*.38;let cur=0;
-  P.forEach((p,i)=>{if(p.offsetTop+t.querySelector('.tx').offsetTop<=ref+10)cur=i});
-  P.forEach((p,i)=>p.classList.toggle('on',i==cur));
+  const ref=t.scrollTop+innerHeight*.38+LEAD;
+  TK.forEach(o=>o.e.classList.toggle('on',o.lt<=ref));
 }
 function tick(n){
   if(play){const dt=Math.min(.1,(n-last)/1000);pos+=base()*mult*dt;t.scrollTop=pos;
@@ -63,7 +81,8 @@ function toggle(){play=!play;pos=t.scrollTop;$('#go').textContent=play?'❚❚ P
 $('#go').onclick=toggle;
 $('#rs').onclick=()=>{play=false;pos=0;t.scrollTop=0;$('#go').textContent='▶ Iniciar'};
 $('#sp').oninput=e=>{mult=e.target.value/100;$('#spv').textContent=mult.toFixed(1).replace('.',',')+'×'};
-$('#fz').oninput=e=>document.documentElement.style.setProperty('--fs',e.target.value+'px');
+$('#fz').oninput=e=>{document.documentElement.style.setProperty('--fs',e.target.value+'px');lay()};
+addEventListener('resize',lay);
 $('#mi').onclick=()=>t.classList.toggle('mir');
 ['wheel','touchmove'].forEach(ev=>t.addEventListener(ev,()=>setTimeout(()=>pos=t.scrollTop,30),{passive:true}));
 addEventListener('keydown',e=>{
@@ -71,5 +90,6 @@ addEventListener('keydown',e=>{
   else if(e.key=='ArrowUp'||e.key=='ArrowDown'){e.preventDefault();const s=$('#sp');s.value=+s.value+(e.key=='ArrowUp'?10:-10);s.oninput({target:s})}
   else if(e.key=='Home')$('#rs').onclick();
 });
+build();lay();(document.fonts&&document.fonts.ready||Promise.resolve()).then(lay);
 requestAnimationFrame(tick);
 </script></body></html>
